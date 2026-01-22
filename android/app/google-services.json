@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "74768218126",
+    "project_id": "salon-a5385",
+    "storage_bucket": "salon-a5385.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:74768218126:android:9a72d1bea4846272e1245f",
+        "android_client_info": {
+          "package_name": "com.example.yellowspa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFA-WGK6FvmeuIKr_-JwhzSU_ysH4vpJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
