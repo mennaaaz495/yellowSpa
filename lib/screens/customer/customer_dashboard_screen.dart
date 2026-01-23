@@ -31,15 +31,15 @@ class CustomerDashboardScreen extends StatelessWidget {
                 child: _SearchAndActions(),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              sliver: SliverToBoxAdapter(
                 child: _SectionTitle(title: 'Top Services'),
               ),
             ),
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 190,
+                height: 200, // Increased from 190
                 child: StreamBuilder<List<Service>>(
                   stream: firestoreService.getServices(),
                   builder: (context, snapshot) {
@@ -55,7 +55,7 @@ class CustomerDashboardScreen extends StatelessWidget {
                     }
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: services.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
@@ -67,9 +67,9 @@ class CustomerDashboardScreen extends StatelessWidget {
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              sliver: SliverToBoxAdapter(
                 child: _SectionTitle(title: 'Best Specialists'),
               ),
             ),
@@ -91,7 +91,7 @@ class CustomerDashboardScreen extends StatelessWidget {
                     }
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: staffList.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
@@ -103,9 +103,9 @@ class CustomerDashboardScreen extends StatelessWidget {
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              sliver: SliverToBoxAdapter(
                 child: _SectionTitle(title: 'Exclusive Offers'),
               ),
             ),
@@ -245,13 +245,19 @@ class _SearchAndActions extends StatelessWidget {
           textInputAction: TextInputAction.search,
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            _ActionChip(icon: Icons.spa, label: 'Spa'),
-            _ActionChip(icon: Icons.face_retouching_natural, label: 'Facials'),
-            _ActionChip(icon: Icons.brush, label: 'Makeup'),
-            _ActionChip(icon: Icons.more_horiz, label: 'More'),
-          ],
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: const [
+              SizedBox(width: 4),
+              _ActionChip(icon: Icons.spa, label: 'Spa'),
+              _ActionChip(icon: Icons.face_retouching_natural, label: 'Facials'),
+              _ActionChip(icon: Icons.brush, label: 'Makeup'),
+              _ActionChip(icon: Icons.more_horiz, label: 'More'),
+              SizedBox(width: 4),
+            ],
+          ),
         ),
       ],
     );
@@ -266,7 +272,7 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Chip(
         backgroundColor: AppTheme.veryLightOlive,
         label: Row(
@@ -337,67 +343,71 @@ class _ServiceCard extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
             child: service.imageUrl != null
                 ? CachedNetworkImage(
-                    imageUrl: service.imageUrl!,
-                    width: double.infinity,
-                    height: 110,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      height: 110,
-                      color: AppTheme.veryLightOlive,
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 110,
-                      color: AppTheme.veryLightOlive,
-                      child: const Icon(Icons.image_not_supported),
-                    ),
-                  )
+              imageUrl: service.imageUrl!,
+              width: double.infinity,
+              height: 100,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => Container(
+                height: 100,
+                color: AppTheme.veryLightOlive,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+              errorWidget: (_, __, ___) => Container(
+                height: 100,
+                color: AppTheme.veryLightOlive,
+                child: const Icon(Icons.image_not_supported),
+              ),
+            )
                 : Container(
-                    width: double.infinity,
-                    height: 110,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.veryLightOlive,
-                    ),
-                    child: const Icon(Icons.spa, color: AppTheme.primaryOliveGreen),
-                  ),
+              width: double.infinity,
+              height: 100,
+              decoration: const BoxDecoration(
+                color: AppTheme.veryLightOlive,
+              ),
+              child: const Icon(Icons.spa, color: AppTheme.primaryOliveGreen),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  service.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppTheme.darkOliveGreen,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  service.description,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.darkOliveGreen),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      currency.format(service.price),
-                      style: const TextStyle(
-                        color: AppTheme.primaryOliveGreen,
-                        fontWeight: FontWeight.bold,
-                      ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    service.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: AppTheme.darkOliveGreen,
                     ),
-                    const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.darkOliveGreen),
-                  ],
-                ),
-              ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Text(
+                      service.description,
+                      style: const TextStyle(fontSize: 11, color: AppTheme.darkOliveGreen),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        currency.format(service.price),
+                        style: const TextStyle(
+                          color: AppTheme.primaryOliveGreen,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.darkOliveGreen),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -432,31 +442,31 @@ class _StaffCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: staff.imageUrl != null
                 ? CachedNetworkImage(
-                    imageUrl: staff.imageUrl!,
-                    width: 110,
-                    height: 80,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      width: 110,
-                      height: 80,
-                      color: AppTheme.veryLightOlive,
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      width: 110,
-                      height: 80,
-                      color: AppTheme.veryLightOlive,
-                      child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
-                    ),
-                  )
+              imageUrl: staff.imageUrl!,
+              width: 110,
+              height: 80,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => Container(
+                width: 110,
+                height: 80,
+                color: AppTheme.veryLightOlive,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+              errorWidget: (_, __, ___) => Container(
+                width: 110,
+                height: 80,
+                color: AppTheme.veryLightOlive,
+                child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
+              ),
+            )
                 : Container(
-                    width: 110,
-                    height: 80,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.veryLightOlive,
-                    ),
-                    child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
-                  ),
+              width: 110,
+              height: 80,
+              decoration: const BoxDecoration(
+                color: AppTheme.veryLightOlive,
+              ),
+              child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -491,19 +501,19 @@ class _OffersRow extends StatelessWidget {
       'title': 'Facial Glow',
       'discount': '25% OFF',
       'image':
-          'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
     },
     {
       'title': 'Relaxing Spa',
       'discount': '15% OFF',
       'image':
-          'https://images.unsplash.com/photo-1530023367847-a683933f4177?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1530023367847-a683933f4177?auto=format&fit=crop&w=800&q=80'
     },
     {
       'title': 'Nail Art',
       'discount': '10% OFF',
       'image':
-          'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
     },
   ];
 
