@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/appointment.dart';
 import '../../services/firestore_service.dart';
 import '../../utils/app_theme.dart';
-import '../../utils/constants.dart';
 import 'package:intl/intl.dart';
 
 class AdminAppointmentsScreen extends StatelessWidget {
@@ -12,6 +10,8 @@ class AdminAppointmentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final firestoreService = FirestoreService();
+    final currencyFormatter =
+    NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
     return Scaffold(
       body: StreamBuilder<List<Appointment>>(
@@ -22,9 +22,7 @@ class AdminAppointmentsScreen extends StatelessWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Text('Error: ${snapshot.error}'),
-            );
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           final appointments = snapshot.data ?? [];
@@ -34,7 +32,8 @@ class AdminAppointmentsScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.calendar_today, size: 64, color: AppTheme.lightOliveGreen),
+                  Icon(Icons.calendar_today,
+                      size: 64, color: AppTheme.lightOliveGreen),
                   SizedBox(height: 16),
                   Text(
                     'No appointments yet',
@@ -57,17 +56,53 @@ class AdminAppointmentsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Header: Services + Status
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              appointment.serviceName,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryOliveGreen,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (appointment.services.length == 1)
+                                  Text(
+                                    appointment.services.first.serviceName,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryOliveGreen,
+                                    ),
+                                  )
+                                else ...[
+                                  const Text(
+                                    'Services:',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryOliveGreen,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  ...appointment.services.map((s) => Padding(
+                                    padding: const EdgeInsets.only(left: 8, bottom: 2),
+                                    child: Row(
+                                      children: [
+                                        const Text('• ', style: TextStyle(color: AppTheme.darkOliveGreen)),
+                                        Expanded(
+                                          child: Text(
+                                            '${s.serviceName} (\$${s.price.toStringAsFixed(2)})',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: AppTheme.darkOliveGreen,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )),
+                                ],
+                              ],
                             ),
                           ),
                           Container(
@@ -91,20 +126,20 @@ class AdminAppointmentsScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _buildInfoRow(Icons.person, appointment.userName),
+                      _buildInfoRow(Icons.person, appointment.userName.trim()),
                       const SizedBox(height: 8),
-                      _buildInfoRow(Icons.email, appointment.userEmail),
+                      _buildInfoRow(Icons.email, appointment.userEmail.trim()),
                       const SizedBox(height: 8),
                       _buildInfoRow(
                         Icons.calendar_today,
                         DateFormat('MMM dd, yyyy').format(appointment.appointmentDate),
                       ),
                       const SizedBox(height: 8),
-                      _buildInfoRow(Icons.access_time, appointment.timeSlot),
+                      _buildInfoRow(Icons.access_time, appointment.timeSlot.trim()),
                       const SizedBox(height: 8),
                       _buildInfoRow(
                         Icons.attach_money,
-                        '\$${appointment.totalPrice.toStringAsFixed(2)}',
+                        currencyFormatter.format(appointment.totalPrice),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -121,7 +156,8 @@ class AdminAppointmentsScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (appointment.notes != null && appointment.notes!.isNotEmpty) ...[
+                      if (appointment.notes != null &&
+                          appointment.notes!.trim().isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -140,7 +176,7 @@ class AdminAppointmentsScreen extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  appointment.notes!,
+                                  appointment.notes!.trim(),
                                   style: const TextStyle(color: AppTheme.darkOliveGreen),
                                 ),
                               ),
@@ -149,6 +185,7 @@ class AdminAppointmentsScreen extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 12),
+                      // Action Buttons
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
@@ -193,7 +230,12 @@ class AdminAppointmentsScreen extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: AppTheme.darkOliveGreen),
         const SizedBox(width: 8),
-        Text(text, style: const TextStyle(color: AppTheme.darkOliveGreen)),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: AppTheme.darkOliveGreen),
+          ),
+        ),
       ],
     );
   }
@@ -212,10 +254,10 @@ class AdminAppointmentsScreen extends StatelessWidget {
   }
 
   Future<void> _updateStatus(
-    BuildContext context,
-    Appointment appointment,
-    AppointmentStatus newStatus,
-  ) async {
+      BuildContext context,
+      Appointment appointment,
+      AppointmentStatus newStatus,
+      ) async {
     final firestoreService = FirestoreService();
     try {
       await firestoreService.updateAppointment(

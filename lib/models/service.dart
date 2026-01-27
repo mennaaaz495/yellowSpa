@@ -3,7 +3,6 @@ class Service {
   final String name;
   final String description;
   final double price;
-  final String? imageUrl;
   final DateTime createdAt;
   final bool isActive;
 
@@ -12,7 +11,6 @@ class Service {
     required this.name,
     required this.description,
     required this.price,
-    this.imageUrl,
     required this.createdAt,
     this.isActive = true,
   });
@@ -23,7 +21,6 @@ class Service {
       'name': name,
       'description': description,
       'price': price,
-      'imageUrl': imageUrl,
       'createdAt': createdAt.toIso8601String(),
       'isActive': isActive,
     };
@@ -35,7 +32,6 @@ class Service {
       name: map['name'] ?? '',
       description: map['description'] ?? '',
       price: (map['price'] ?? 0).toDouble(),
-      imageUrl: map['imageUrl'],
       createdAt: map['createdAt'] != null
           ? DateTime.parse(map['createdAt'])
           : DateTime.now(),
@@ -57,7 +53,6 @@ class Service {
       name: name ?? this.name,
       description: description ?? this.description,
       price: price ?? this.price,
-      imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
       isActive: isActive ?? this.isActive,
     );

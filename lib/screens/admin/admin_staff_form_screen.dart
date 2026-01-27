@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/staff.dart';
 import '../../services/firestore_service.dart';
-import '../../services/storage_service.dart';
+import '../../services/cloudinary_service.dart';
 import '../../utils/app_theme.dart';
 
 class AdminStaffFormScreen extends StatefulWidget {
@@ -23,6 +23,22 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
   File? _imageFile;
   String? _imageUrl;
   bool _isLoading = false;
+  bool _isActive = true;
+  int? _availableFromDay;
+  String? _availableFromHour;
+
+  final cloudinaryService = CloudinaryService(); // Cloudinary instance
+  final firestoreService = FirestoreService();
+
+  final List<String> _daysOfWeek = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
 
   @override
   void initState() {
@@ -32,6 +48,9 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
       _roleController.text = widget.staff!.role;
       _bioController.text = widget.staff!.bio ?? '';
       _imageUrl = widget.staff!.imageUrl;
+      _isActive = widget.staff!.isActive;
+      _availableFromDay = widget.staff!.availableFromDay;
+      _availableFromHour = widget.staff!.availableFromHour;
     }
   }
 
@@ -50,7 +69,7 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
-        _imageUrl = null;
+        _imageUrl = null; // Clear old image URL
       });
     }
   }
@@ -62,16 +81,13 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
       _isLoading = true;
     });
 
-    final firestoreService = FirestoreService();
-    final storageService = StorageService();
-
     try {
       String? finalImageUrl = _imageUrl;
 
-      // Upload new image if selected
+      // Upload image to Cloudinary if selected
       if (_imageFile != null) {
         final staffId = widget.staff?.id ?? firestoreService.generateId();
-        finalImageUrl = await storageService.uploadStaffImage(_imageFile!, staffId);
+        finalImageUrl = await cloudinaryService.uploadImage(_imageFile!, 'staff/$staffId');
       }
 
       final staff = Staff(
@@ -81,7 +97,9 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
         bio: _bioController.text.trim().isEmpty ? null : _bioController.text.trim(),
         imageUrl: finalImageUrl,
         createdAt: widget.staff?.createdAt ?? DateTime.now(),
-        isActive: true,
+        isActive: _isActive,
+        availableFromDay: _availableFromDay,
+        availableFromHour: _availableFromHour,
       );
 
       if (widget.staff != null) {
@@ -139,84 +157,118 @@ class _AdminStaffFormScreenState extends State<AdminStaffFormScreen> {
                       border: Border.all(color: AppTheme.lightOliveGreen, width: 3),
                     ),
                     child: _imageFile != null
-                        ? ClipOval(
-                            child: Image.file(_imageFile!, fit: BoxFit.cover),
-                          )
+                        ? ClipOval(child: Image.file(_imageFile!, fit: BoxFit.cover))
                         : _imageUrl != null
-                            ? ClipOval(
-                                child: Image.network(_imageUrl!, fit: BoxFit.cover),
-                              )
-                            : const Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.add_a_photo,
-                                    size: 48,
-                                    color: AppTheme.primaryOliveGreen,
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Add Photo',
-                                    style: TextStyle(color: AppTheme.darkOliveGreen),
-                                  ),
-                                ],
-                              ),
+                        ? ClipOval(child: Image.network(_imageUrl!, fit: BoxFit.cover))
+                        : const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_a_photo, size: 48, color: AppTheme.primaryOliveGreen),
+                        SizedBox(height: 8),
+                        Text('Add Photo', style: TextStyle(color: AppTheme.darkOliveGreen)),
+                      ],
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 24),
-              
+
+              // Name
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
-                  prefixIcon: Icon(Icons.person),
-                ),
+                decoration: const InputDecoration(labelText: 'Full Name', prefixIcon: Icon(Icons.person)),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter name';
-                  }
+                  if (value == null || value.trim().isEmpty) return 'Please enter name';
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
+              // Role
               TextFormField(
                 controller: _roleController,
                 decoration: const InputDecoration(
-                  labelText: 'Role (e.g., Hair Stylist, Nail Technician)',
-                  prefixIcon: Icon(Icons.work),
-                ),
+                    labelText: 'Role (e.g., Hair Stylist, Nail Technician)',
+                    prefixIcon: Icon(Icons.work)),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter role';
-                  }
+                  if (value == null || value.trim().isEmpty) return 'Please enter role';
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
+              // Bio
               TextFormField(
                 controller: _bioController,
-                decoration: const InputDecoration(
-                  labelText: 'Bio (Optional)',
-                  prefixIcon: Icon(Icons.description),
-                ),
+                decoration: const InputDecoration(labelText: 'Bio (Optional)', prefixIcon: Icon(Icons.description)),
                 maxLines: 4,
               ),
+              const SizedBox(height: 16),
+
+              // Is Active Toggle
+              SwitchListTile(
+                title: const Text('Active Status'),
+                subtitle: Text(_isActive ? 'Staff is active and available for booking' : 'Staff is inactive'),
+                value: _isActive,
+                onChanged: (value) {
+                  setState(() {
+                    _isActive = value;
+                  });
+                },
+                activeColor: AppTheme.primaryOliveGreen,
+              ),
+              const SizedBox(height: 16),
+
+              // Available From Day
+              DropdownButtonFormField<int>(
+                value: _availableFromDay,
+                decoration: const InputDecoration(
+                  labelText: 'Available From Day (Optional)',
+                  prefixIcon: Icon(Icons.calendar_today),
+                ),
+                items: [
+                  const DropdownMenuItem<int>(
+                    value: null,
+                    child: Text('No restriction'),
+                  ),
+                  ...List.generate(7, (index) => DropdownMenuItem<int>(
+                    value: index,
+                    child: Text(_daysOfWeek[index]),
+                  )),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _availableFromDay = value;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Available From Hour
+              TextFormField(
+                initialValue: _availableFromHour,
+                decoration: const InputDecoration(
+                  labelText: 'Available From Hour (Optional)',
+                  hintText: 'Format: HH:MM (24-hour, e.g., 09:00)',
+                  prefixIcon: Icon(Icons.access_time),
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _availableFromHour = value.trim().isEmpty ? null : value.trim();
+                  });
+                },
+              ),
               const SizedBox(height: 32),
-              
+
+              // Save Button
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveStaff,
                 child: _isLoading
                     ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+                )
                     : Text(widget.staff != null ? 'Update Staff' : 'Add Staff'),
               ),
             ],

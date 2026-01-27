@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/service.dart';
 import '../models/staff.dart';
 import '../models/appointment.dart';
+import '../models/review.dart';
 import '../utils/constants.dart';
 import 'package:uuid/uuid.dart';
 
@@ -88,6 +89,18 @@ class FirestoreService {
     }
   }
 
+  // Get all staff (for admin - includes inactive)
+  Stream<List<Staff>> getAllStaff() {
+    return _firestore
+        .collection(AppConstants.staffCollection)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Staff.fromMap(doc.data()))
+            .toList());
+  }
+
+  // Get only active staff (for customers)
   Stream<List<Staff>> getStaff() {
     return _firestore
         .collection(AppConstants.staffCollection)
@@ -145,4 +158,27 @@ class FirestoreService {
   }
 
   String generateId() => _uuid.v4();
+
+  // Reviews
+  Future<void> addReview(Review review) async {
+    try {
+      await _firestore
+          .collection(AppConstants.reviewsCollection)
+          .doc(review.id)
+          .set(review.toMap());
+    } catch (e) {
+      throw Exception('Failed to add review: $e');
+    }
+  }
+
+  Stream<List<Review>> getStaffReviews(String staffId) {
+    return _firestore
+        .collection(AppConstants.reviewsCollection)
+        .where('staffId', isEqualTo: staffId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Review.fromMap(doc.data()))
+            .toList());
+  }
 }

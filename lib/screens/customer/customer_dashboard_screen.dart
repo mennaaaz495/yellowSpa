@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/service.dart';
 import '../../models/staff.dart';
 import '../../services/firestore_service.dart';
@@ -19,27 +18,34 @@ class CustomerDashboardScreen extends StatelessWidget {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
+            // Hero header
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: _HeroHeader(currency: currency),
               ),
             ),
+
+            // Search bar and action chips
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _SearchAndActions(),
               ),
             ),
+
+            // Top Services section title
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               sliver: SliverToBoxAdapter(
                 child: _SectionTitle(title: 'Top Services'),
               ),
             ),
+
+            // Top Services horizontal list
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 200, // Increased from 190
+                height: 140,
                 child: StreamBuilder<List<Service>>(
                   stream: firestoreService.getServices(),
                   builder: (context, snapshot) {
@@ -48,10 +54,7 @@ class CustomerDashboardScreen extends StatelessWidget {
                     }
                     final services = snapshot.data ?? [];
                     if (services.isEmpty) {
-                      return _EmptyState(
-                        icon: Icons.spa,
-                        message: 'No services yet',
-                      );
+                      return _EmptyState(icon: Icons.spa, message: 'No services yet');
                     }
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -67,15 +70,19 @@ class CustomerDashboardScreen extends StatelessWidget {
                 ),
               ),
             ),
+
+            // Best Specialists section title
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               sliver: SliverToBoxAdapter(
                 child: _SectionTitle(title: 'Best Specialists'),
               ),
             ),
+
+            // Best Specialists horizontal list
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 140,
+                height: 120,
                 child: StreamBuilder<List<Staff>>(
                   stream: firestoreService.getStaff(),
                   builder: (context, snapshot) {
@@ -84,10 +91,7 @@ class CustomerDashboardScreen extends StatelessWidget {
                     }
                     final staffList = snapshot.data ?? [];
                     if (staffList.isEmpty) {
-                      return _EmptyState(
-                        icon: Icons.people,
-                        message: 'No staff yet',
-                      );
+                      return _EmptyState(icon: Icons.people, message: 'No staff yet');
                     }
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -103,18 +107,7 @@ class CustomerDashboardScreen extends StatelessWidget {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              sliver: SliverToBoxAdapter(
-                child: _SectionTitle(title: 'Exclusive Offers'),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 130,
-                child: _OffersRow(),
-              ),
-            ),
+
             const SliverToBoxAdapter(
               child: SizedBox(height: 24),
             ),
@@ -125,6 +118,7 @@ class CustomerDashboardScreen extends StatelessWidget {
   }
 }
 
+// ------------------------ HERO HEADER ------------------------
 class _HeroHeader extends StatelessWidget {
   final NumberFormat currency;
   const _HeroHeader({required this.currency});
@@ -158,14 +152,9 @@ class _HeroHeader extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white70, width: 2),
-                  image: const DecorationImage(
-                    image: NetworkImage(
-                      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80',
-                    ),
-                    fit: BoxFit.cover,
-                  ),
+                  color: Colors.white24,
                 ),
+                child: const Icon(Icons.spa, color: Colors.white, size: 28),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -205,17 +194,9 @@ class _HeroHeader extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              _MiniStat(
-                label: 'Today\'s Deals',
-                value: '5',
-                icon: Icons.local_offer,
-              ),
+              _MiniStat(label: 'Today\'s Deals', value: '5', icon: Icons.local_offer),
               const SizedBox(width: 12),
-              _MiniStat(
-                label: 'Loyalty Points',
-                value: currency.format(120),
-                icon: Icons.star,
-              ),
+              _MiniStat(label: 'Loyalty Points', value: currency.format(120), icon: Icons.star),
             ],
           ),
         ],
@@ -224,6 +205,7 @@ class _HeroHeader extends StatelessWidget {
   }
 }
 
+// ------------------------ SEARCH & ACTIONS ------------------------
 class _SearchAndActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -279,10 +261,7 @@ class _ActionChip extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: AppTheme.primaryOliveGreen),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(color: AppTheme.darkOliveGreen),
-            ),
+            Text(label, style: const TextStyle(color: AppTheme.darkOliveGreen)),
           ],
         ),
       ),
@@ -290,6 +269,7 @@ class _ActionChip extends StatelessWidget {
   }
 }
 
+// ------------------------ SECTION TITLE ------------------------
 class _SectionTitle extends StatelessWidget {
   final String title;
   const _SectionTitle({required this.title});
@@ -299,23 +279,18 @@ class _SectionTitle extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.darkOliveGreen,
-          ),
-        ),
-        TextButton(
-          onPressed: () {},
-          child: const Text('See all'),
-        ),
+        Text(title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.darkOliveGreen,
+            )),
       ],
     );
   }
 }
 
+// ------------------------ SERVICE CARD ------------------------
 class _ServiceCard extends StatelessWidget {
   final Service service;
   final NumberFormat currency;
@@ -324,7 +299,8 @@ class _ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 200,
+      width: 180,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -339,83 +315,34 @@ class _ServiceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            child: service.imageUrl != null
-                ? CachedNetworkImage(
-              imageUrl: service.imageUrl!,
-              width: double.infinity,
-              height: 100,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                height: 100,
-                color: AppTheme.veryLightOlive,
-                child: const Center(child: CircularProgressIndicator()),
+          Icon(Icons.spa, size: 32, color: AppTheme.primaryOliveGreen),
+          const SizedBox(height: 8),
+          Text(service.name,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: AppTheme.darkOliveGreen,
               ),
-              errorWidget: (_, __, ___) => Container(
-                height: 100,
-                color: AppTheme.veryLightOlive,
-                child: const Icon(Icons.image_not_supported),
-              ),
-            )
-                : Container(
-              width: double.infinity,
-              height: 100,
-              decoration: const BoxDecoration(
-                color: AppTheme.veryLightOlive,
-              ),
-              child: const Icon(Icons.spa, color: AppTheme.primaryOliveGreen),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    service.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: AppTheme.darkOliveGreen,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Text(
-                      service.description,
-                      style: const TextStyle(fontSize: 11, color: AppTheme.darkOliveGreen),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        currency.format(service.price),
-                        style: const TextStyle(
-                          color: AppTheme.primaryOliveGreen,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.darkOliveGreen),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 4),
+          Text(service.description,
+              style: const TextStyle(fontSize: 12, color: AppTheme.darkOliveGreen),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis),
+          const Spacer(),
+          Text(currency.format(service.price),
+              style: const TextStyle(
+                color: AppTheme.primaryOliveGreen,
+                fontWeight: FontWeight.bold,
+              )),
         ],
       ),
     );
   }
 }
 
+// ------------------------ STAFF CARD ------------------------
 class _StaffCard extends StatelessWidget {
   final Staff staff;
   const _StaffCard({required this.staff});
@@ -423,8 +350,8 @@ class _StaffCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 140,
-      padding: const EdgeInsets.all(12),
+      width: 120,
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -438,174 +365,31 @@ class _StaffCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: staff.imageUrl != null
-                ? CachedNetworkImage(
-              imageUrl: staff.imageUrl!,
-              width: 110,
-              height: 80,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                width: 110,
-                height: 80,
-                color: AppTheme.veryLightOlive,
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-              errorWidget: (_, __, ___) => Container(
-                width: 110,
-                height: 80,
-                color: AppTheme.veryLightOlive,
-                child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
-              ),
-            )
-                : Container(
-              width: 110,
-              height: 80,
-              decoration: const BoxDecoration(
-                color: AppTheme.veryLightOlive,
-              ),
-              child: const Icon(Icons.person, color: AppTheme.primaryOliveGreen),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            staff.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.darkOliveGreen,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            staff.role,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppTheme.primaryOliveGreen,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          const Icon(Icons.person, size: 32, color: AppTheme.primaryOliveGreen),
+          const SizedBox(height: 6),
+          Text(staff.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.darkOliveGreen,
+              )),
+          const SizedBox(height: 2),
+          Text(staff.role,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.primaryOliveGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              )),
         ],
       ),
     );
   }
 }
 
-class _OffersRow extends StatelessWidget {
-  final List<Map<String, String>> offers = const [
-    {
-      'title': 'Facial Glow',
-      'discount': '25% OFF',
-      'image':
-      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      'title': 'Relaxing Spa',
-      'discount': '15% OFF',
-      'image':
-      'https://images.unsplash.com/photo-1530023367847-a683933f4177?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      'title': 'Nail Art',
-      'discount': '10% OFF',
-      'image':
-      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80'
-    },
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: offers.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 12),
-      itemBuilder: (context, index) {
-        final offer = offers[index];
-        return Container(
-          width: 230,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: offer['image'] ?? '',
-                  width: 230,
-                  height: 130,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(
-                    color: AppTheme.veryLightOlive,
-                    child: const Center(child: CircularProgressIndicator()),
-                  ),
-                  errorWidget: (_, __, ___) => Container(
-                    color: AppTheme.veryLightOlive,
-                    child: const Icon(Icons.image_not_supported),
-                  ),
-                ),
-              ),
-              Container(
-                width: 230,
-                height: 130,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.black.withOpacity(0.4),
-                      Colors.black.withOpacity(0.1),
-                    ],
-                    begin: Alignment.bottomLeft,
-                    end: Alignment.topRight,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 12,
-                bottom: 12,
-                right: 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      offer['title'] ?? '',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      offer['discount'] ?? '',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
+// ------------------------ MINI STATS ------------------------
 class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
@@ -623,32 +407,20 @@ class _MiniStat extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.white.withOpacity(0.2),
-              child: Icon(icon, color: Colors.white, size: 18),
-            ),
+            CircleAvatar(radius: 16, backgroundColor: Colors.white.withOpacity(0.2), child: Icon(icon, color: Colors.white, size: 18)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text(value,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      )),
                   const SizedBox(height: 2),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                    ),
-                  ),
+                  Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
                 ],
               ),
             ),
@@ -659,6 +431,7 @@ class _MiniStat extends StatelessWidget {
   }
 }
 
+// ------------------------ EMPTY STATE ------------------------
 class _EmptyState extends StatelessWidget {
   final IconData icon;
   final String message;
@@ -667,17 +440,11 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 40, color: AppTheme.lightOliveGreen),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            style: const TextStyle(color: AppTheme.darkOliveGreen),
-          ),
-        ],
-      ),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 40, color: AppTheme.lightOliveGreen),
+        const SizedBox(height: 8),
+        Text(message, style: const TextStyle(color: AppTheme.darkOliveGreen)),
+      ]),
     );
   }
 }

@@ -121,7 +121,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your email';
                     }
-                    final emailRegex = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+                    final emailRegex = RegExp(r'^[a-zA-Z0-9]+([._]?[a-zA-Z0-9]+)*@[a-zA-Z0-9]+(-?[a-zA-Z]+)*(\.[a-zA-Z]{2,})+$');
                     if (!emailRegex.hasMatch(value.trim())) {
                       return 'Please enter a valid email address';
                     }
@@ -141,7 +141,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your phone number';
                     }
-                    final digitsOnly = value.replaceAll(RegExp(r'\\D'), '');
+                    final digitsOnly = value.replaceAll(RegExp(r'\D'), '');
+
                     if (digitsOnly.length < 8) {
                       return 'Enter a valid phone number';
                     }

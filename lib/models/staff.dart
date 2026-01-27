@@ -6,6 +6,8 @@ class Staff {
   final String? imageUrl;
   final DateTime createdAt;
   final bool isActive;
+  final int? availableFromDay; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  final String? availableFromHour; // Format: "HH:MM" (24-hour format)
 
   Staff({
     required this.id,
@@ -15,6 +17,8 @@ class Staff {
     this.imageUrl,
     required this.createdAt,
     this.isActive = true,
+    this.availableFromDay,
+    this.availableFromHour,
   });
 
   Map<String, dynamic> toMap() {
@@ -26,6 +30,8 @@ class Staff {
       'imageUrl': imageUrl,
       'createdAt': createdAt.toIso8601String(),
       'isActive': isActive,
+      'availableFromDay': availableFromDay,
+      'availableFromHour': availableFromHour,
     };
   }
 
@@ -40,6 +46,8 @@ class Staff {
           ? DateTime.parse(map['createdAt'])
           : DateTime.now(),
       isActive: map['isActive'] ?? true,
+      availableFromDay: map['availableFromDay'],
+      availableFromHour: map['availableFromHour'],
     );
   }
 
@@ -51,6 +59,8 @@ class Staff {
     String? imageUrl,
     DateTime? createdAt,
     bool? isActive,
+    int? availableFromDay,
+    String? availableFromHour,
   }) {
     return Staff(
       id: id ?? this.id,
@@ -60,6 +70,8 @@ class Staff {
       imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
       isActive: isActive ?? this.isActive,
+      availableFromDay: availableFromDay ?? this.availableFromDay,
+      availableFromHour: availableFromHour ?? this.availableFromHour,
     );
   }
 }

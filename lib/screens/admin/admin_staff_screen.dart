@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/staff.dart';
 import '../../services/firestore_service.dart';
-import '../../services/storage_service.dart';
+import '../../services/cloudinary_service.dart';
 import '../../utils/app_theme.dart';
 import 'admin_staff_form_screen.dart';
 
@@ -13,10 +13,11 @@ class AdminStaffScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final firestoreService = FirestoreService();
+    final cloudinaryService = CloudinaryService(); // Cloudinary
 
     return Scaffold(
       body: StreamBuilder<List<Staff>>(
-        stream: firestoreService.getStaff(),
+        stream: firestoreService.getAllStaff(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -54,32 +55,32 @@ class AdminStaffScreen extends StatelessWidget {
                 child: ListTile(
                   leading: staff.imageUrl != null
                       ? ClipRRect(
-                          borderRadius: BorderRadius.circular(30),
-                          child: CachedNetworkImage(
-                            imageUrl: staff.imageUrl!,
-                            width: 60,
-                            height: 60,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => const SizedBox(
-                              width: 60,
-                              height: 60,
-                              child: Center(child: CircularProgressIndicator()),
-                            ),
-                            errorWidget: (context, url, error) => const Icon(Icons.error),
-                          ),
-                        )
+                    borderRadius: BorderRadius.circular(30),
+                    child: CachedNetworkImage(
+                      imageUrl: staff.imageUrl!,
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => const SizedBox(
+                        width: 60,
+                        height: 60,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) => const Icon(Icons.error),
+                    ),
+                  )
                       : Container(
-                          width: 60,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: AppTheme.veryLightOlive,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.person,
-                            color: AppTheme.primaryOliveGreen,
-                          ),
-                        ),
+                    width: 60,
+                    height: 60,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.veryLightOlive,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      color: AppTheme.primaryOliveGreen,
+                    ),
+                  ),
                   title: Text(
                     staff.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -108,6 +109,33 @@ class AdminStaffScreen extends StatelessWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Active/Inactive Toggle
+                      Switch(
+                        value: staff.isActive,
+                        onChanged: (value) async {
+                          try {
+                            final updatedStaff = staff.copyWith(isActive: value);
+                            await firestoreService.updateStaff(updatedStaff);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(value ? 'Staff activated' : 'Staff deactivated'),
+                                backgroundColor: AppTheme.successGreen,
+                              ),
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to update: $e'),
+                                backgroundColor: AppTheme.errorRed,
+                              ),
+                            );
+                          }
+                        },
+                        activeColor: AppTheme.primaryOliveGreen,
+                      ),
+                      const SizedBox(width: 8),
                       IconButton(
                         icon: const Icon(Icons.edit),
                         onPressed: () {
@@ -121,7 +149,7 @@ class AdminStaffScreen extends StatelessWidget {
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete, color: AppTheme.errorRed),
-                        onPressed: () => deleteStaff(context, staff),
+                        onPressed: () => deleteStaff(context, staff, cloudinaryService, firestoreService),
                       ),
                     ],
                   ),
@@ -145,9 +173,8 @@ class AdminStaffScreen extends StatelessWidget {
       ),
     );
   }
-}
 
-Future<void> deleteStaff(BuildContext context, Staff staff) async {
+  Future<void> deleteStaff(BuildContext context, Staff staff, CloudinaryService cloudinaryService, FirestoreService firestoreService) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -169,30 +196,33 @@ Future<void> deleteStaff(BuildContext context, Staff staff) async {
       ),
     );
 
-    if (confirmed == true) {
-      final firestoreService = FirestoreService();
-      final storageService = StorageService();
+    if (confirmed != true) return;
 
-      try {
-        if (staff.imageUrl != null) {
-          await storageService.deleteImage(staff.imageUrl!);
-        }
-        await firestoreService.deleteStaff(staff.id);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Staff deleted'),
-            backgroundColor: AppTheme.successGreen,
-          ),
-        );
-      } catch (e) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to delete: $e'),
-            backgroundColor: AppTheme.errorRed,
-          ),
-        );
+    try {
+      // حذف الصورة من Cloudinary يحتاج backend مع الـ API Secret
+      // هنا هنطبع تحذير بس
+      if (staff.imageUrl != null) {
+        print('Delete image from Cloudinary: ${staff.imageUrl}');
+        // لو عندك backend endpoint لحذف الصور، ابعتي الطلب هناك
       }
+
+      await firestoreService.deleteStaff(staff.id);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Staff deleted'),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete: $e'),
+          backgroundColor: AppTheme.errorRed,
+        ),
+      );
     }
   }
+}
