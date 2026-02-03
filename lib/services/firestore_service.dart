@@ -1,13 +1,17 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' as fb;
 import '../models/service.dart';
 import '../models/staff.dart';
 import '../models/appointment.dart';
 import '../models/review.dart';
-import '../utils/constants.dart';
+import '../models/membership.dart';
+import '../models/membership_purchase.dart';
+import '../models/gift_card_purchase.dart';
+import '../core/constants/app_constants.dart';
+import '../core/exceptions/app_exceptions.dart';
 import 'package:uuid/uuid.dart';
 
 class FirestoreService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final fb.FirebaseFirestore _firestore = fb.FirebaseFirestore.instance;
   final Uuid _uuid = const Uuid();
 
   // Services
@@ -17,8 +21,10 @@ class FirestoreService {
           .collection(AppConstants.servicesCollection)
           .doc(service.id)
           .set(service.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to add service: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to add service: $e');
+      throw AppFirebaseException('Failed to add service: ${e.toString()}');
     }
   }
 
@@ -28,8 +34,10 @@ class FirestoreService {
           .collection(AppConstants.servicesCollection)
           .doc(service.id)
           .update(service.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to update service: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to update service: $e');
+      throw AppFirebaseException('Failed to update service: ${e.toString()}');
     }
   }
 
@@ -39,8 +47,10 @@ class FirestoreService {
           .collection(AppConstants.servicesCollection)
           .doc(serviceId)
           .delete();
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to delete service: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to delete service: $e');
+      throw AppFirebaseException('Failed to delete service: ${e.toString()}');
     }
   }
 
@@ -62,8 +72,10 @@ class FirestoreService {
           .collection(AppConstants.staffCollection)
           .doc(staff.id)
           .set(staff.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to add staff: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to add staff: $e');
+      throw AppFirebaseException('Failed to add staff: ${e.toString()}');
     }
   }
 
@@ -73,8 +85,10 @@ class FirestoreService {
           .collection(AppConstants.staffCollection)
           .doc(staff.id)
           .update(staff.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to update staff: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to update staff: $e');
+      throw AppFirebaseException('Failed to update staff: ${e.toString()}');
     }
   }
 
@@ -84,8 +98,10 @@ class FirestoreService {
           .collection(AppConstants.staffCollection)
           .doc(staffId)
           .delete();
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to delete staff: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to delete staff: $e');
+      throw AppFirebaseException('Failed to delete staff: ${e.toString()}');
     }
   }
 
@@ -119,8 +135,10 @@ class FirestoreService {
           .collection(AppConstants.appointmentsCollection)
           .doc(appointment.id)
           .set(appointment.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to book appointment: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to book appointment: $e');
+      throw AppFirebaseException('Failed to book appointment: ${e.toString()}');
     }
   }
 
@@ -130,8 +148,10 @@ class FirestoreService {
           .collection(AppConstants.appointmentsCollection)
           .doc(appointment.id)
           .update(appointment.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to update appointment: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to update appointment: $e');
+      throw AppFirebaseException('Failed to update appointment: ${e.toString()}');
     }
   }
 
@@ -166,8 +186,10 @@ class FirestoreService {
           .collection(AppConstants.reviewsCollection)
           .doc(review.id)
           .set(review.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to add review: ${e.message}');
     } catch (e) {
-      throw Exception('Failed to add review: $e');
+      throw AppFirebaseException('Failed to add review: ${e.toString()}');
     }
   }
 
@@ -180,5 +202,62 @@ class FirestoreService {
         .map((snapshot) => snapshot.docs
             .map((doc) => Review.fromMap(doc.data()))
             .toList());
+  }
+
+  // Memberships (products)
+  Future<void> addMembership(Membership membership) async {
+    try {
+      await _firestore
+          .collection(AppConstants.membershipsCollection)
+          .doc(membership.id)
+          .set(membership.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException('Failed to add membership: ${e.message}');
+    } catch (e) {
+      throw AppFirebaseException('Failed to add membership: ${e.toString()}');
+    }
+  }
+
+  Stream<List<Membership>> getMemberships() {
+    return _firestore
+        .collection(AppConstants.membershipsCollection)
+        .where('isActive', isEqualTo: true)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Membership.fromMap(doc.data()))
+            .toList());
+  }
+
+  // Membership purchases (per user)
+  Future<void> addMembershipPurchase(MembershipPurchase purchase) async {
+    try {
+      await _firestore
+          .collection(AppConstants.membershipPurchasesCollection)
+          .doc(purchase.id)
+          .set(purchase.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException(
+          'Failed to add membership purchase: ${e.message}');
+    } catch (e) {
+      throw AppFirebaseException(
+          'Failed to add membership purchase: ${e.toString()}');
+    }
+  }
+
+  // Gift card purchases
+  Future<void> addGiftCardPurchase(GiftCardPurchase purchase) async {
+    try {
+      await _firestore
+          .collection(AppConstants.giftCardPurchasesCollection)
+          .doc(purchase.id)
+          .set(purchase.toMap());
+    } on fb.FirebaseException catch (e) {
+      throw AppFirebaseException(
+          'Failed to add gift card purchase: ${e.message}');
+    } catch (e) {
+      throw AppFirebaseException(
+          'Failed to add gift card purchase: ${e.toString()}');
+    }
   }
 }

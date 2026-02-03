@@ -2,7 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../models/app_user.dart';
-import '../utils/constants.dart';
+import '../core/constants/app_constants.dart';
+import '../core/validators/app_validators.dart';
+import '../core/exceptions/app_exceptions.dart';
 
 class AuthService {
   FirebaseAuth? _auth;
@@ -42,12 +44,18 @@ class AuthService {
     String password,
   ) async {
     if (_auth == null || _firestore == null) {
-      throw Exception('Firebase is not initialized. Please configure Firebase.');
+      throw AppFirebaseException(AppConstants.firebaseNotInitialized);
+    }
+
+    // Validate input
+    final emailValidation = AppValidators.validateEmail(email);
+    if (emailValidation != null) {
+      throw ValidationException('email', emailValidation);
     }
 
     try {
       final credential = await _auth!.signInWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
 
@@ -55,8 +63,10 @@ class AuthService {
         return await getUserData(credential.user!.uid);
       }
       return null;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_getAuthErrorMessage(e.code));
     } catch (e) {
-      throw Exception('Sign in failed: $e');
+      throw AuthException('Sign in failed: ${e.toString()}');
     }
   }
 
@@ -68,21 +78,42 @@ class AuthService {
     UserRole role,
   ) async {
     if (_auth == null || _firestore == null) {
-      throw Exception('Firebase is not initialized. Please configure Firebase.');
+      throw AppFirebaseException(AppConstants.firebaseNotInitialized);
+    }
+
+    // Validate all inputs
+    final emailValidation = AppValidators.validateEmail(email);
+    if (emailValidation != null) {
+      throw ValidationException('email', emailValidation);
+    }
+
+    final passwordValidation = AppValidators.validatePassword(password);
+    if (passwordValidation != null) {
+      throw ValidationException('password', passwordValidation);
+    }
+
+    final nameValidation = AppValidators.validateName(name);
+    if (nameValidation != null) {
+      throw ValidationException('name', nameValidation);
+    }
+
+    final phoneValidation = AppValidators.validatePhone(phone);
+    if (phoneValidation != null) {
+      throw ValidationException('phone', phoneValidation);
     }
 
     try {
       final credential = await _auth!.createUserWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
 
       if (credential.user != null) {
         final appUser = AppUser(
           id: credential.user!.uid,
-          email: email,
-          name: name,
-          phone: phone,
+          email: email.trim(),
+          name: name.trim(),
+          phone: phone.replaceAll(RegExp(r'[^\d+]'), ''),
           role: role,
           createdAt: DateTime.now(),
         );
@@ -95,14 +126,16 @@ class AuthService {
         return appUser;
       }
       return null;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_getAuthErrorMessage(e.code));
     } catch (e) {
-      throw Exception('Registration failed: $e');
+      throw AuthException('Registration failed: ${e.toString()}');
     }
   }
 
   Future<AppUser?> getUserData(String userId) async {
     if (_firestore == null) {
-      throw Exception('Firebase is not initialized. Please configure Firebase.');
+      throw AppFirebaseException(AppConstants.firebaseNotInitialized);
     }
 
     try {
@@ -115,8 +148,10 @@ class AuthService {
         return AppUser.fromMap(doc.data()!);
       }
       return null;
+    } on AppException catch (e) {
+      rethrow;
     } catch (e) {
-      throw Exception('Failed to get user data: $e');
+      throw AppFirebaseException('Failed to get user data: ${e.toString()}');
     }
   }
 
@@ -129,7 +164,7 @@ class AuthService {
 
   Future<void> updateUserProfile(String userId, Map<String, dynamic> updates) async {
     if (_firestore == null) {
-      throw Exception('Firebase is not initialized. Please configure Firebase.');
+      throw AppFirebaseException(AppConstants.firebaseNotInitialized);
     }
 
     try {
@@ -137,8 +172,36 @@ class AuthService {
           .collection(AppConstants.usersCollection)
           .doc(userId)
           .update(updates);
+    } on AppException catch (e) {
+      rethrow;
     } catch (e) {
-      throw Exception('Failed to update profile: $e');
+      throw AppFirebaseException('Failed to update profile: ${e.toString()}');
+    }
+  }
+
+  /// Helper method to convert Firebase Auth error codes to user-friendly messages
+  String _getAuthErrorMessage(String code) {
+    switch (code) {
+      case 'user-not-found':
+        return 'User not found. Please check your email.';
+      case 'wrong-password':
+        return 'Incorrect password. Please try again.';
+      case 'invalid-email':
+        return 'Invalid email format.';
+      case 'user-disabled':
+        return 'This user account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many login attempts. Please try again later.';
+      case 'operation-not-allowed':
+        return 'Operation not allowed. Please try again.';
+      case 'email-already-in-use':
+        return 'This email is already registered.';
+      case 'weak-password':
+        return 'Password is too weak. Please choose a stronger password.';
+      case 'invalid-credential':
+        return 'Invalid credentials. Please try again.';
+      default:
+        return 'Authentication error: $code';
     }
   }
 }

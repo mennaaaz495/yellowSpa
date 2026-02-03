@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/services_provider.dart';
+import 'providers/staff_provider.dart';
+import 'providers/appointments_provider.dart';
+import 'providers/reviews_provider.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/customer/customer_home_screen.dart';
 import 'screens/admin/admin_home_screen.dart';
@@ -36,6 +40,10 @@ class YellowSpaApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => ServicesProvider()),
+        ChangeNotifierProvider(create: (_) => StaffProvider()),
+        ChangeNotifierProvider(create: (_) => AppointmentsProvider()),
+        ChangeNotifierProvider(create: (_) => ReviewsProvider()),
       ],
       child: MaterialApp(
         title: 'Yellow Spa - Beauty Salon',

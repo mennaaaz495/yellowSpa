@@ -4,14 +4,24 @@ import '../../services/firestore_service.dart';
 import '../../utils/app_theme.dart';
 import 'package:intl/intl.dart';
 
-class AdminAppointmentsScreen extends StatelessWidget {
+class AdminAppointmentsScreen extends StatefulWidget {
   const AdminAppointmentsScreen({super.key});
+
+  @override
+  State<AdminAppointmentsScreen> createState() =>
+      _AdminAppointmentsScreenState();
+}
+
+class _AdminAppointmentsScreenState extends State<AdminAppointmentsScreen> {
+  static const int _pageSize = 20;
+  int _visibleCount = _pageSize;
+  final Set<String> _knownPaidVisaAppointments = {};
 
   @override
   Widget build(BuildContext context) {
     final firestoreService = FirestoreService();
     final currencyFormatter =
-    NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+        NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
     return Scaffold(
       body: StreamBuilder<List<Appointment>>(
@@ -25,7 +35,7 @@ class AdminAppointmentsScreen extends StatelessWidget {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
 
-          final appointments = snapshot.data ?? [];
+          List<Appointment> appointments = snapshot.data ?? [];
 
           if (appointments.isEmpty) {
             return const Center(
@@ -37,18 +47,59 @@ class AdminAppointmentsScreen extends StatelessWidget {
                   SizedBox(height: 16),
                   Text(
                     'No appointments yet',
-                    style: TextStyle(fontSize: 18, color: AppTheme.lightOliveGreen),
+                    style: TextStyle(
+                        fontSize: 18, color: AppTheme.lightOliveGreen),
                   ),
                 ],
               ),
             );
           }
 
+          // Always show newest first by createdAt
+          appointments.sort(
+            (a, b) => b.createdAt.compareTo(a.createdAt),
+          );
+
+          // Detect new paid online bookings (visa) and notify admin
+          final newPaidVisa = appointments.where((a) =>
+              a.paymentMethod == PaymentMethod.visa &&
+              !_knownPaidVisaAppointments.contains(a.id));
+          if (newPaidVisa.isNotEmpty) {
+            for (final a in newPaidVisa) {
+              _knownPaidVisaAppointments.add(a.id);
+            }
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('New paid booking received'),
+                  backgroundColor: AppTheme.successGreen,
+                ),
+              );
+            });
+          }
+
+          final visible =
+              appointments.take(_visibleCount.clamp(0, appointments.length)).toList();
+
           return ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: appointments.length,
+            itemCount: visible.length + (visible.length < appointments.length ? 1 : 0),
             itemBuilder: (context, index) {
-              final appointment = appointments[index];
+              if (index >= visible.length) {
+                return Center(
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _visibleCount += _pageSize;
+                      });
+                    },
+                    child: const Text('Load more'),
+                  ),
+                );
+              }
+
+              final appointment = visible[index];
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
@@ -197,6 +248,28 @@ class AdminAppointmentsScreen extends StatelessWidget {
                                 AppointmentStatus.confirmed,
                               ),
                               child: const Text('Confirm'),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: () => _updateStatus(
+                                context,
+                                appointment,
+                                AppointmentStatus.cancelled,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTheme.errorRed,
+                                side: const BorderSide(color: AppTheme.errorRed),
+                              ),
+                              child: const Text('Cancel'),
+                            ),
+                          ] else if (appointment.status == AppointmentStatus.confirmed) ...[
+                            OutlinedButton(
+                              onPressed: () => _updateStatus(
+                                context,
+                                appointment,
+                                AppointmentStatus.completed,
+                              ),
+                              child: const Text('Mark as completed'),
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/staff.dart';
 import '../../services/firestore_service.dart';
+import '../../models/review.dart';
 import '../../utils/app_theme.dart';
 
 class CustomerStaffScreen extends StatelessWidget {
@@ -83,19 +84,31 @@ class CustomerStaffScreen extends StatelessWidget {
                 availabilityIcon = Icons.block;
               }
 
-              return Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                elevation: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Staff Photo
-                        staff.imageUrl != null
+              return StreamBuilder<List<Review>>(
+                stream: firestoreService.getStaffReviews(staff.id),
+                builder: (context, reviewSnapshot) {
+                  final reviews = reviewSnapshot.data ?? [];
+                  double averageRating = 0;
+                  if (reviews.isNotEmpty) {
+                    averageRating = reviews
+                            .map((r) => r.rating)
+                            .reduce((a, b) => a + b) /
+                        reviews.length;
+                  }
+
+                  return Card(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Staff Photo
+                            staff.imageUrl != null
                             ? ClipRRect(
                           borderRadius: BorderRadius.circular(50),
                           child: CachedNetworkImage(
@@ -140,81 +153,107 @@ class CustomerStaffScreen extends StatelessWidget {
                             color: AppTheme.primaryOliveGreen,
                           ),
                         ),
-                        const SizedBox(width: 16),
+                            const SizedBox(width: 16),
 
-                        // Staff Info
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                staff.name,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryOliveGreen,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-
-                              // Role badge
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.lightOliveGreen.withOpacity(0.3),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  staff.role,
-                                  style: const TextStyle(
-                                    color: AppTheme.darkOliveGreen,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 6),
-
-                              // Availability row
-                              Row(
+                            // Staff Info
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(availabilityIcon, size: 16, color: availabilityColor),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      availabilityText,
-                                      style: TextStyle(
-                                        color: availabilityColor,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                                  Text(
+                                    staff.name,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryOliveGreen,
                                     ),
                                   ),
+                                  const SizedBox(height: 6),
+
+                                  // Role badge
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.lightOliveGreen.withOpacity(0.3),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      staff.role,
+                                      style: const TextStyle(
+                                        color: AppTheme.darkOliveGreen,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 6),
+
+                                  // Availability row
+                                  Row(
+                                    children: [
+                                      Icon(availabilityIcon, size: 16, color: availabilityColor),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          availabilityText,
+                                          style: TextStyle(
+                                            color: availabilityColor,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 6),
+
+                                  // Rating row
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.star,
+                                        size: 16,
+                                        color: reviews.isNotEmpty ? Colors.amber : AppTheme.lightOliveGreen,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        reviews.isEmpty
+                                            ? 'No ratings yet'
+                                            : '${averageRating.toStringAsFixed(1)} (${reviews.length} review${reviews.length > 1 ? 's' : ''})',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: AppTheme.darkOliveGreen,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  // Optional bio
+                                  if (staff.bio != null && staff.bio!.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      staff.bio!,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppTheme.darkOliveGreen,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
-
-                              // Optional bio
-                              if (staff.bio != null && staff.bio!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  staff.bio!,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppTheme.darkOliveGreen,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               );
             },
           );

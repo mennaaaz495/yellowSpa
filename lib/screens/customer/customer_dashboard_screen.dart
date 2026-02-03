@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import '../../models/service.dart';
 import '../../models/staff.dart';
 import '../../services/firestore_service.dart';
+import 'customer_gift_card_screen.dart';
+import 'customer_memberships_screen.dart';
 import '../../utils/app_theme.dart';
 
 class CustomerDashboardScreen extends StatelessWidget {
@@ -194,9 +196,41 @@ class _HeroHeader extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              _MiniStat(label: 'Today\'s Deals', value: '5', icon: Icons.local_offer),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CustomerMembershipsScreen(),
+                      ),
+                    );
+                  },
+                  child: const _MiniStat(
+                    label: 'Memberships',
+                    value: 'View',
+                    icon: Icons.credit_card,
+                  ),
+                ),
+              ),
               const SizedBox(width: 12),
-              _MiniStat(label: 'Loyalty Points', value: currency.format(120), icon: Icons.star),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CustomerGiftCardScreen(),
+                      ),
+                    );
+                  },
+                  child: const _MiniStat(
+                    label: 'Gift cards',
+                    value: 'Buy',
+                    icon: Icons.card_giftcard,
+                  ),
+                ),
+              ),
             ],
           ),
         ],

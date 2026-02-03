@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../utils/app_theme.dart';
 import 'customer_services_screen.dart';
 import 'customer_staff_screen.dart';
 import 'customer_appointments_screen.dart';

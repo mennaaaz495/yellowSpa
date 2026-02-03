@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
+import '../core/exceptions/app_exceptions.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService = AuthService();
